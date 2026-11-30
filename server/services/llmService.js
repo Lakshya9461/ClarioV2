@@ -2059,6 +2059,104 @@ int factorial(int n) {       // factorial(4) called
     };
   }
 
+  // 6b. Virtual Memory & Page Tables (OS)
+  if (q.includes('virtual memory') || q.includes('page table') || q.includes('paging') || q.includes('tlb')) {
+    return {
+      refinedPrompt:
+        'Provide an undergraduate B.Tech Computer Science explanation of Virtual Memory and Page Tables in Operating Systems, covering virtual-to-physical address translation, MMU, TLB caching, page faults, and multi-level page tables.',
+      explanation: `### Virtual Memory & Page Tables in Operating Systems
+
+**Virtual Memory** gives each process the illusion of having its own large, contiguous private address space (e.g., 48-bit virtual addresses on x86-64), even when physical RAM is smaller and shared among many processes.
+
+#### 1. Core Address Translation (Pages & Frames)
+- **Virtual Address Space** is divided into fixed-size blocks called **Pages** (typically **4 KB**).
+- **Physical RAM** is divided into identical-size blocks called **Page Frames**.
+- A **Virtual Address** splits into two parts:
+  - **Virtual Page Number (VPN):** Upper bits, used as an index into the **Page Table**.
+  - **Page Offset ($d$):** Lower 12 bits (for 4 KB pages), copied unchanged to form the physical address.
+
+\`\`\`
+Virtual Address:  [  VPN (Virtual Page Number)  |  Offset (12 bits)  ]
+                           │
+                           ▼  (MMU + Page Table Lookup)
+Physical Address: [ PFN (Physical Frame Number) |  Offset (12 bits)  ]
+\`\`\`
+
+#### 2. The Page Table & Page Table Entry (PTE)
+Each process has its own **Page Table** stored in main memory, pointed to by a CPU control register (**CR3** on x86). Each **PTE** contains:
+- **PFN (Physical Frame Number):** Base frame in RAM.
+- **Valid / Present bit ($V$):** \`1\` if the page is in RAM; \`0\` triggers a **Page Fault** trap to the OS.
+- **Protection bits ($R/W/X$):** Read, write, execute permissions.
+- **Dirty ($D$) & Accessed ($A$) bits:** Track whether the page was modified (needs write-back to disk on eviction) or recently used (for LRU/Clock replacement).
+
+#### 3. Speeding Up Translation: The TLB (Translation Lookaside Buffer)
+Reading the page table in RAM on every memory access would double memory latency. The **MMU** uses a small, ultra-fast hardware cache called the **TLB**:
+- **TLB Hit (~1 ns):** PFN is returned immediately without touching RAM.
+- **TLB Miss (~100 ns):** Hardware page-table walker reads the page table in RAM and caches the mapping in the TLB.
+- **Page Fault (~5–10 ms):** Valid bit is \`0\` → OS loads the page from swap/disk into a free frame, updates the PTE, and restarts the instruction.
+
+#### 4. Multi-Level Page Tables
+A flat 32-bit or 64-bit page table would waste gigabytes of RAM per process. Modern OSes (Linux, Windows) use **4-level or 5-level radix trees** (e.g., \`PGD → P4D → PUD → PMD → PTE\`) so unallocated virtual regions consume zero page-table memory.`,
+      keyPoints: [
+        'MMU translates Virtual Page Number (VPN) to Physical Frame Number (PFN) while preserving the page offset.',
+        'TLB caches recent VPN→PFN translations in hardware, achieving >99% hit rates and avoiding extra RAM accesses.',
+        'Valid bit = 0 triggers a Page Fault trap, letting the OS demand-load pages from disk/swap into RAM.',
+        'Multi-level page tables avoid allocating gigabytes of contiguous page-table memory for sparse 64-bit address spaces.',
+      ],
+      chartData: {
+        type: 'bar',
+        title: 'Relative Memory Access Latency (Log-Scale Conceptual Comparison)',
+        labels: ['L1 / TLB Hit (1 ns)', 'L3 Cache (12 ns)', 'RAM Page Walk (100 ns)', 'NVMe Page Fault (100,000 ns)'],
+        values: [1, 12, 100, 1000],
+        datasetLabel: 'Relative Cost Units',
+      },
+      subjectTag: 'computer_science',
+      searchKeywords: ['virtual memory operating system', 'page table translation', 'tlb page fault', 'multi level page table'],
+      slides: [
+        {
+          slideNumber: 1,
+          title: 'Virtual Memory: The Private Address Space Illusion',
+          subtitle: 'Decoupling program addresses from physical RAM layout',
+          layout: 'hero',
+          badge: 'OS Memory',
+          keyConcept: 'Every process sees a contiguous private virtual address space while the OS and MMU map active pages to scattered physical RAM frames.',
+          bulletPoints: [
+            { heading: 'Isolation & Security', description: 'Process A cannot read or overwrite Process B’s physical frames unless explicitly shared.', tag: 'Protection' },
+            { heading: 'Overcommitment', description: 'Total virtual memory across processes can exceed physical RAM via demand paging.', tag: 'Efficiency' },
+          ],
+          processSteps: [],
+          codeOrFormula: 'Virtual Addr = (VPN, Offset)  ──MMU──▶  Physical Addr = (PFN, Offset)',
+          callout: {
+            title: 'Key Invariant',
+            description: 'The lower 12 bits (for a 4 KB page) are NEVER translated — the offset inside a page equals the offset inside its frame.',
+            type: 'insight',
+          },
+        },
+        {
+          slideNumber: 2,
+          title: 'Address Translation & TLB Lookup Pipeline',
+          subtitle: 'How the CPU, TLB, MMU, and OS cooperate on every memory reference',
+          layout: 'process',
+          badge: 'Hardware Flow',
+          keyConcept: 'The TLB short-circuits RAM page-table walks on >99% of memory accesses.',
+          bulletPoints: [],
+          processSteps: [
+            'Step 1: CPU issues a Virtual Address; MMU extracts VPN and checks the TLB.',
+            'Step 2: TLB Hit → PFN returned in ~1 cycle; physical address sent to cache/RAM.',
+            'Step 3: TLB Miss → MMU walks the multi-level page table in RAM using CR3.',
+            'Step 4: If PTE Valid=0 → Page Fault trap; OS loads page from disk and retries.',
+          ],
+          codeOrFormula: null,
+          callout: {
+            title: 'Viva Trap',
+            description: 'On a context switch, the OS updates CR3 and either flushes the TLB or uses ASID/PCID tags to prevent stale translations.',
+            type: 'warning',
+          },
+        },
+      ],
+    };
+  }
+
   // 7. Generic Dynamic Synthesis for All Other Questions
   // This is a LAST RESORT. The generic template text is useless — return a minimal stub
   // so generateStructuredAnswer always prefers the LLM or a specific KB entry above.

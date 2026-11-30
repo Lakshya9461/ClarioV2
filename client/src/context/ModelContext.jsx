@@ -113,6 +113,15 @@ export const ModelProvider = ({ children }) => {
             try {
               localStorage.setItem('clario_custom_model', JSON.stringify(serverConfig));
             } catch (_) {}
+          } else {
+            // If localStorage has an active custom model (e.g. after in-memory DB restart), re-sync to server
+            try {
+              const saved = localStorage.getItem('clario_custom_model');
+              const parsed = saved ? JSON.parse(saved) : null;
+              if (parsed?.enabled && parsed?.model) {
+                modelApi.updateConfig(parsed).catch(() => {});
+              }
+            } catch (_) {}
           }
         }
       } catch (err) {

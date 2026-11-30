@@ -30,7 +30,11 @@ const streamTextInChunks = async (text, res, chunkSize = 4, delayMs = 25) => {
  */
 export const askQuestion = async (req, res, next) => {
   const { question: rawQuestion, parentQuestionId, modelConfig } = req.body;
-  const customModelConfig = modelConfig || req.user?.customModel || null;
+  const customModelConfig = (modelConfig?.enabled && modelConfig?.model)
+    ? modelConfig
+    : (req.user?.customModel?.enabled && req.user?.customModel?.model)
+      ? req.user.customModel
+      : (modelConfig || req.user?.customModel || null);
 
   if (customModelConfig?.enabled && customModelConfig?.model) {
     console.log(`[AI Pipeline] Active custom model: ${customModelConfig.provider} -> ${customModelConfig.model}`);
