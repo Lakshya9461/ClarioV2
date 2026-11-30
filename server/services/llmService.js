@@ -2409,7 +2409,9 @@ Your configured model was reached, but the request failed before an answer could
   }
 
   return {
-    explanation: kb.explanation,
+    explanation: kb.isFallbackStub
+      ? `${kb.explanation}\n\n---\n<sub>Diagnostic: server received \`customModelConfig\` with \`enabled=${Boolean(customConfig?.enabled)}\`, \`model=${customConfig?.model || 'none'}\`.</sub>`
+      : kb.explanation,
     keyPoints: kb.keyPoints,
     chartData: sanitizeChartData(kb.chartData),
     subjectTag: kb.subjectTag,
