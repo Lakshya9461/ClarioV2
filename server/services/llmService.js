@@ -201,12 +201,13 @@ export const parseLlmJson = (raw) => {
           }
           if (c === '\\') {
             const next = input[i + 1] || '';
-            // Valid JSON escapes: " \ / b f n r t u
-            if ('"\\/bfnrtu'.includes(next)) {
+            // Valid JSON escapes: " \ / b f n r t, and uXXXX (4 hex digits)
+            const isValidUnicode = next === 'u' && /^[0-9a-fA-F]{4}$/.test(input.slice(i + 2, i + 6));
+            if ('"\\/bfnrt'.includes(next) || isValidUnicode) {
               escaped = true;
               fixed += c;
             } else {
-              // Escape stray backslashes (e.g., LaTeX \Delta, \quad, \implies)
+              // Escape stray backslashes (e.g., LaTeX \Delta, \quad, \underline, \implies)
               fixed += '\\\\';
             }
             continue;
@@ -220,6 +221,8 @@ export const parseLlmJson = (raw) => {
             // ignore
           } else if (c === '\t') {
             fixed += '\\t';
+          } else if (c.charCodeAt(0) < 32) {
+            // strip other raw ASCII control characters
           } else {
             fixed += c;
           }
@@ -2322,6 +2325,33 @@ Do not surround output with markdown code ticks or any extra text. Output ONLY v
       // If the model output markdown or plain text, DO NOT DISCARD IT! Use the model's actual answer!
       const cleanedText = rawText.replace(/```(?:json)?/gi, '').replace(/```/g, '').trim();
       if (cleanedText.length > 50) {
+        // Never dump raw JSON to the user if parseLlmJson somehow still failed on a JSON-shaped payload
+        if (cleanedText.startsWith('{') && /"(?:explanation|content)"\s*:\s*"/.test(cleanedText)) {
+          const match = cleanedText.match(/"(?:explanation|content)"\s*:\s*"((?:[^"\\]|\\[\s\S])*)"/);
+          if (match && match[1]) {
+            const extractedExplanation = match[1]
+              .replace(/\\n/g, '\n')
+              .replace(/\\t/g, '\t')
+              .replace(/\\"/g, '"')
+              .replace(/\\\\/g, '\\');
+            const kpMatch = cleanedText.match(/"(?:keyPoints|keyTakeaways)"\s*:\s*\[([\s\S]*?)\]/);
+            const extractedKeyPoints = kpMatch
+              ? Array.from(kpMatch[1].matchAll(/"((?:[^"\\]|\\[\s\S])*)"/g)).map((m) =>
+                  m[1].replace(/\\"/g, '"').replace(/\\n/g, ' ').trim()
+                ).filter(Boolean).slice(0, 6)
+              : [];
+            return {
+              explanation: extractedExplanation,
+              keyPoints: extractedKeyPoints,
+              chartData: null,
+              subjectTag: inferSubjectTag(rawQuestion || refinedPrompt),
+              searchKeywords: sanitizeSearchKeywords([], rawQuestion || refinedPrompt),
+              slides: [],
+              visualizationTrace,
+            };
+          }
+        }
+
         const lines = cleanedText.split('\n');
         const bulletLines = lines
           .filter((l) => /^\s*[-*•\d+.]\s+/.test(l))

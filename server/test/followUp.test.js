@@ -97,4 +97,16 @@ describe('Follow-Up & Knowledge Base Fallback', () => {
     assert.ok(parsed.slides.length >= 1);
     assert.strictEqual(parsed.slides[0].title, 'Slide 1');
   });
+
+  it('should handle non-hex \\u LaTeX escapes like \\underline in parseLlmJson', async () => {
+    const { parseLlmJson } = await import('../services/llmService.js');
+    const latexJson = `{
+      "explanation": "Use $\\underline{G}$ and $\\uplus$ in group theory.",
+      "keyPoints": ["Axiom 1"],
+      "slides": []
+    }`;
+    const parsed = parseLlmJson(latexJson);
+    assert.ok(parsed.explanation.includes('underline'));
+    assert.ok(parsed.explanation.includes('uplus'));
+  });
 });
