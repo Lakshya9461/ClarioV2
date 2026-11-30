@@ -13,6 +13,21 @@ export const useStreamAnswer = () => {
   modelConfigRef.current = modelConfig;
   isCustomActiveRef.current = isCustomActive;
 
+  const getActiveModelConfig = () => {
+    const current = modelConfigRef.current;
+    if (current?.model && (current.enabled || isCustomActiveRef.current)) {
+      return { ...current, enabled: true };
+    }
+    try {
+      const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('clario_custom_model') : null;
+      const parsed = saved ? JSON.parse(saved) : null;
+      if (parsed?.model && parsed.enabled) {
+        return { ...parsed, enabled: true };
+      }
+    } catch (_) {}
+    return null;
+  };
+
   const ask = useCallback(async (rawQuestion) => {
     if (!rawQuestion || !rawQuestion.trim()) return;
 
@@ -29,9 +44,7 @@ export const useStreamAnswer = () => {
         },
         body: JSON.stringify({
           question: rawQuestion,
-          ...(modelConfigRef.current?.model && (modelConfigRef.current.enabled || isCustomActiveRef.current)
-            ? { modelConfig: { ...modelConfigRef.current, enabled: true } }
-            : {}),
+          ...(getActiveModelConfig() ? { modelConfig: getActiveModelConfig() } : {}),
         }),
         credentials: 'include',
       });
@@ -150,9 +163,7 @@ export const useStreamAnswer = () => {
         },
         body: JSON.stringify({
           question: followUpText.trim(),
-          ...(modelConfigRef.current?.model && (modelConfigRef.current.enabled || isCustomActiveRef.current)
-            ? { modelConfig: { ...modelConfigRef.current, enabled: true } }
-            : {}),
+          ...(getActiveModelConfig() ? { modelConfig: getActiveModelConfig() } : {}),
         }),
         credentials: 'include',
       });
