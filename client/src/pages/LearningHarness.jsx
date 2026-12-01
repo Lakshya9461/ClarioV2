@@ -116,13 +116,22 @@ export const LearningHarness = () => {
     setPracticeAnswer('');
   };
 
+  const isIdkSelected = (options = [], selected = '') => {
+    if (!selected) return false;
+    const upper = selected.trim().toUpperCase();
+    if (upper.startsWith('D')) return true;
+    const matchedOpt = options.find((opt) => opt.startsWith(selected.slice(0, 2)));
+    return Boolean(matchedOpt && /don'?t know/i.test(matchedOpt));
+  };
+
   const handleProbeSubmit = async (e) => {
     e?.preventDefault();
     if (!selectedOption) {
       setError('Please select an option (A, B, C, or D).');
       return;
     }
-    if (!thinking.trim()) {
+    const isIdk = isIdkSelected(currentProbe?.options, selectedOption);
+    if (!isIdk && !thinking.trim()) {
       setError('YOUR THINKING field is required. Explain why you chose this answer.');
       return;
     }
@@ -175,7 +184,8 @@ export const LearningHarness = () => {
       setError('Please select an option.');
       return;
     }
-    if (!thinking.trim()) {
+    const isIdk = isIdkSelected(session?.lessonPlan?.checkpointQuestion?.options, selectedOption);
+    if (!isIdk && !thinking.trim()) {
       setError('YOUR THINKING is required before proceeding.');
       return;
     }
@@ -640,20 +650,38 @@ export const LearningHarness = () => {
                   </div>
                 </div>
 
-                {/* Thinking Field (REQUIRED) */}
-                <div className="space-y-1.5">
-                  <label className="text-xs text-slate-300 font-bold flex items-center justify-between">
-                    <span>YOUR THINKING: <span className="text-rose-400 font-normal">*Required</span></span>
-                    <span className="text-[10px] text-slate-500">Why this answer? Doubts, reasoning</span>
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={thinking}
-                    onChange={(e) => setThinking(e.target.value)}
-                    placeholder="Explain your reasoning here. The thinking field matters more than the option — it reveals HOW you reason."
-                    className="w-full px-3 py-2 rounded-lg bg-[#090d16] border border-slate-700 text-slate-200 text-xs focus:outline-none focus:border-blue-500 font-sans leading-relaxed"
-                  />
-                </div>
+                {/* Thinking Field (Optional when "I don't know" is selected) */}
+                {(() => {
+                  const isIdk = isIdkSelected(currentProbe?.options, selectedOption);
+                  return (
+                    <div className="space-y-1.5">
+                      <label className="text-xs text-slate-300 font-bold flex items-center justify-between">
+                        <span>
+                          YOUR THINKING:{' '}
+                          {isIdk ? (
+                            <span className="text-slate-400 font-normal">(Optional)</span>
+                          ) : (
+                            <span className="text-rose-400 font-normal">*Required</span>
+                          )}
+                        </span>
+                        <span className="text-[10px] text-slate-500">
+                          {isIdk ? 'Not required for "I don\'t know"' : 'Why this answer? Doubts, reasoning'}
+                        </span>
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={thinking}
+                        onChange={(e) => setThinking(e.target.value)}
+                        placeholder={
+                          isIdk
+                            ? 'Optional: share any guesses or what feels unfamiliar (not required for "I don\'t know").'
+                            : 'Explain your reasoning here. The thinking field matters more than the option — it reveals HOW you reason.'
+                        }
+                        className="w-full px-3 py-2 rounded-lg bg-[#090d16] border border-slate-700 text-slate-200 text-xs focus:outline-none focus:border-blue-500 font-sans leading-relaxed"
+                      />
+                    </div>
+                  );
+                })()}
 
                 <button
                   type="submit"
@@ -808,18 +836,27 @@ export const LearningHarness = () => {
                   </div>
 
                   {/* Thinking Field */}
-                  <div className="space-y-1.5">
-                    <label className="text-xs text-slate-300 font-medium">
-                      your reasoning (required):
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={thinking}
-                      onChange={(e) => setThinking(e.target.value)}
-                      placeholder="Why do you predict this behavior? Explain your underlying reasoning."
-                      className="w-full px-3 py-2 rounded-lg bg-[#090d16] border border-slate-700 text-slate-200 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 font-sans leading-relaxed"
-                    />
-                  </div>
+                  {(() => {
+                    const isIdk = isIdkSelected(session?.lessonPlan?.checkpointQuestion?.options, selectedOption);
+                    return (
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-slate-300 font-medium">
+                          {isIdk ? 'your reasoning (optional):' : 'your reasoning (required):'}
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={thinking}
+                          onChange={(e) => setThinking(e.target.value)}
+                          placeholder={
+                            isIdk
+                              ? 'Optional: share any guesses or what feels unfamiliar (not required for "I don\'t know").'
+                              : 'Why do you predict this behavior? Explain your underlying reasoning.'
+                          }
+                          className="w-full px-3 py-2 rounded-lg bg-[#090d16] border border-slate-700 text-slate-200 text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 font-sans leading-relaxed"
+                        />
+                      </div>
+                    );
+                  })()}
 
                   <button
                     type="submit"
