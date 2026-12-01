@@ -38,6 +38,13 @@ export const getActiveSession = async (req, res, next) => {
   }
 };
 
+const resolveCustomModelConfig = (req) => {
+  const bodyConfig = req.body?.modelConfig;
+  if (bodyConfig?.enabled && bodyConfig?.model) return bodyConfig;
+  if (req.user?.customModel?.enabled && req.user?.customModel?.model) return req.user.customModel;
+  return bodyConfig || req.user?.customModel || null;
+};
+
 /**
  * Start a new Learning Harness Session (MEASURE Phase)
  * POST /api/harness/session
@@ -50,8 +57,9 @@ export const startSession = async (req, res, next) => {
     }
 
     const trimmedGoal = goal.trim();
+    const customModelConfig = resolveCustomModelConfig(req);
     const graph = readKnowledgeGraph();
-    const probes = await generatePrerequisiteProbes(trimmedGoal, graph);
+    const probes = await generatePrerequisiteProbes(trimmedGoal, graph, customModelConfig);
     const visualizationTrace = detectAndGenerateVisualizationTrace(trimmedGoal);
 
     const session = await HarnessSession.create({
@@ -95,6 +103,7 @@ export const submitResponse = async (req, res, next) => {
     }
 
     let lastEvaluation = null;
+    const customModelConfig = resolveCustomModelConfig(req);
 
     // ═════════════════════════════════════════════
     // PHASE 1: MEASURE
@@ -114,6 +123,7 @@ export const submitResponse = async (req, res, next) => {
         selectedOption,
         confidence: Number(confidence) || 50,
         thinking: thinking || '',
+        customConfig: customModelConfig,
       });
 
       currentProbe.selectedOption = selectedOption;
@@ -128,7 +138,7 @@ export const submitResponse = async (req, res, next) => {
         session.currentProbeIndex += 1;
       } else {
         // All probes complete -> Generate Lesson Map & transition to PLAN
-        const lessonPlan = await buildLessonMap(session.goal, session.probes);
+        const lessonPlan = await buildLessonMap(session.goal, session.probes, customModelConfig);
         session.lessonPlan = {
           asciiTree: lessonPlan.asciiTree,
           nodes: lessonPlan.nodes,
@@ -165,7 +175,7 @@ export const submitResponse = async (req, res, next) => {
       const firstNode = teachingNodes[0];
       const prevNode = session.lessonPlan.nodes.find((n) => n.status === 'understood')?.name || null;
       if (firstNode) {
-        const predictQ = await generatePredictQuestion(firstNode.name, session.goal, prevNode);
+        const predictQ = await generatePredictQuestion(firstNode.name, session.goal, prevNode, customModelConfig);
         firstNode.predictQuestion = {
           question: predictQ.question,
           options: predictQ.options,
@@ -210,6 +220,7 @@ export const submitResponse = async (req, res, next) => {
         thinking: thinking || '',
         attemptNumber: currentNode.attempts,
         conceptClaim: currentNode.predictQuestion.conceptClaim,
+        customConfig: customModelConfig,
       });
 
       currentNode.history.push({
@@ -239,7 +250,7 @@ export const submitResponse = async (req, res, next) => {
         if (teaching.currentNodeIndex + 1 < teaching.nodes.length) {
           teaching.currentNodeIndex += 1;
           const nextNode = teaching.nodes[teaching.currentNodeIndex];
-          const nextPredictQ = await generatePredictQuestion(nextNode.name, session.goal, currentNode.name);
+          const nextPredictQ = await generatePredictQuestion(nextNode.name, session.goal, currentNode.name, customModelConfig);
           nextNode.predictQuestion = {
             question: nextPredictQ.question,
             options: nextPredictQ.options,
@@ -249,7 +260,7 @@ export const submitResponse = async (req, res, next) => {
         } else {
           // All nodes taught! Transition to PRACTICE
           const shakyNodes = teaching.nodes.filter((n) => n.status === 'shaky').map((n) => n.name);
-          const practiceProblems = await generatePracticeProblems(session.goal, teaching.nodes, shakyNodes);
+          const practiceProblems = await generatePracticeProblems(session.goal, teaching.nodes, shakyNodes, customModelConfig);
 
           session.practice = {
             problems: practiceProblems.map((p) => ({
@@ -293,6 +304,7 @@ export const submitResponse = async (req, res, next) => {
         problemIndex: currentProb.problemIndex,
         totalProblems: currentProb.totalProblems,
         cumulativeResults: practice.problems.filter((p) => p.isSound !== undefined),
+        customConfig: customModelConfig,
       });
 
       currentProb.learnerResponse = learnerResponse || '';

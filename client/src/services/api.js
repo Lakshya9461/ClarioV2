@@ -208,14 +208,14 @@ export const learningGraphApi = {
 export const harnessApi = {
   getGraph: () => request('/harness/graph'),
   getActiveSession: () => request('/harness/session'),
-  startSession: (goal) =>
+  startSession: (goal, modelConfig) =>
     request('/harness/session', {
       method: 'POST',
-      body: JSON.stringify({ goal }),
+      body: JSON.stringify({ goal, ...(modelConfig ? { modelConfig } : {}) }),
     }),
-  respond: (id, responseType, data) =>
+  respond: (id, responseType, data, modelConfig) =>
     request(`/harness/session/${encodeURIComponent(id)}/respond`, {
       method: 'POST',
-      body: JSON.stringify({ responseType, data }),
+      body: JSON.stringify({ responseType, data, ...(modelConfig ? { modelConfig } : {}) }),
     }),
 };

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { harnessApi } from '../services/api';
+import { useModel } from '../context/ModelContext';
 import { AlgorithmVisualizer } from '../components/AlgorithmVisualizer';
 import {
   Terminal,
@@ -23,6 +24,21 @@ import {
 
 export const LearningHarness = () => {
   const navigate = useNavigate();
+  const { modelConfig, isCustomActive } = useModel();
+
+  const getActiveModelConfig = () => {
+    if (modelConfig?.model && (modelConfig.enabled || isCustomActive)) {
+      return { ...modelConfig, enabled: true };
+    }
+    try {
+      const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('clario_custom_model') : null;
+      const parsed = saved ? JSON.parse(saved) : null;
+      if (parsed?.model && parsed.enabled) {
+        return { ...parsed, enabled: true };
+      }
+    } catch (_) {}
+    return undefined;
+  };
   const [session, setSession] = useState(null);
   const [knowledgeGraph, setKnowledgeGraph] = useState({ propositions: [], chains: [] });
   const [goalInput, setGoalInput] = useState('');
@@ -79,7 +95,7 @@ export const LearningHarness = () => {
     setError('');
     setLastFeedback(null);
     try {
-      const res = await harnessApi.startSession(goalInput.trim());
+      const res = await harnessApi.startSession(goalInput.trim(), getActiveModelConfig());
       const nextSession = res?.session || res?.data?.session;
       if (nextSession) {
         setSession(nextSession);
@@ -140,11 +156,16 @@ export const LearningHarness = () => {
     setError('');
     setIsStaleSession(false);
     try {
-      const res = await harnessApi.respond(session._id, 'probe', {
-        selectedOption,
-        confidence,
-        thinking: thinking.trim(),
-      });
+      const res = await harnessApi.respond(
+        session._id,
+        'probe',
+        {
+          selectedOption,
+          confidence,
+          thinking: thinking.trim(),
+        },
+        getActiveModelConfig()
+      );
       const nextSession = res?.session || res?.data?.session;
       const nextFeedback = res?.lastEvaluation || res?.data?.lastEvaluation;
       if (nextSession) {
@@ -165,7 +186,7 @@ export const LearningHarness = () => {
     setIsStaleSession(false);
     setLastFeedback(null);
     try {
-      const res = await harnessApi.respond(session._id, 'plan_accept', {});
+      const res = await harnessApi.respond(session._id, 'plan_accept', {}, getActiveModelConfig());
       const nextSession = res?.session || res?.data?.session;
       if (nextSession) {
         setSession(nextSession);
@@ -194,11 +215,16 @@ export const LearningHarness = () => {
     setError('');
     setIsStaleSession(false);
     try {
-      const res = await harnessApi.respond(session._id, 'predict', {
-        selectedOption,
-        confidence,
-        thinking: thinking.trim(),
-      });
+      const res = await harnessApi.respond(
+        session._id,
+        'predict',
+        {
+          selectedOption,
+          confidence,
+          thinking: thinking.trim(),
+        },
+        getActiveModelConfig()
+      );
       const nextSession = res?.session || res?.data?.session;
       const nextFeedback = res?.lastEvaluation || res?.data?.lastEvaluation;
       if (nextSession) {
@@ -229,9 +255,14 @@ export const LearningHarness = () => {
     setError('');
     setIsStaleSession(false);
     try {
-      const res = await harnessApi.respond(session._id, 'practice', {
-        learnerResponse: practiceAnswer.trim(),
-      });
+      const res = await harnessApi.respond(
+        session._id,
+        'practice',
+        {
+          learnerResponse: practiceAnswer.trim(),
+        },
+        getActiveModelConfig()
+      );
       const nextSession = res?.session || res?.data?.session;
       const nextFeedback = res?.lastEvaluation || res?.data?.lastEvaluation;
       if (nextSession) {

@@ -4,7 +4,12 @@ import { callLLM } from './llmService.js';
 
 const KNOWLEDGE_GRAPH_FILENAME = 'knowledge-graph.md';
 
-const shouldUseLLM = () => process.env.NODE_ENV !== 'test' && Boolean(process.env.LLM_API_KEY);
+const shouldUseLLM = (customConfig = null) => {
+  if (customConfig?.enabled && customConfig?.model && customConfig.model.trim()) {
+    return true;
+  }
+  return process.env.NODE_ENV !== 'test' && Boolean(process.env.LLM_API_KEY);
+};
 
 /**
  * Resolves the path to knowledge-graph.md
@@ -281,14 +286,14 @@ export const buildDomainFallbackProbes = (goal) => {
 /**
  * Generates 3-5 prerequisite probes for a learning goal
  */
-export const generatePrerequisiteProbes = async (goal, existingGraph = { propositions: [] }) => {
+export const generatePrerequisiteProbes = async (goal, existingGraph = { propositions: [] }, customConfig = null) => {
   const solidItems = existingGraph.propositions
     .filter((p) => p.status === 'solid')
     .map((p) => p.claim);
 
   const fallbackProbes = buildDomainFallbackProbes(goal);
 
-  if (!shouldUseLLM()) {
+  if (!shouldUseLLM(customConfig)) {
     return fallbackProbes;
   }
 
@@ -317,7 +322,7 @@ Output ONLY valid JSON in this exact structure:
 ]`;
 
     const userPrompt = `Learning Goal: "${goal}"\nGenerate the diagnostic prerequisite probes.`;
-    const response = await callLLM(systemPrompt, userPrompt, 1500, 45000);
+    const response = await callLLM(systemPrompt, userPrompt, 1500, 45000, customConfig);
     if (response) {
       const match = response.match(/\[\s*\{[\s\S]*\}\s*\]/);
       if (match) {
@@ -353,6 +358,7 @@ export const scoreProbeResponse = async ({
   selectedOption,
   confidence,
   thinking,
+  customConfig = null,
 }) => {
   const isIdk = selectedOption?.trim().toUpperCase().startsWith('D') || selectedOption?.toLowerCase().includes("don't know");
   const isOptionLetterMatch = selectedOption?.trim().toUpperCase().startsWith(correctOption?.trim().toUpperCase());
@@ -367,7 +373,7 @@ export const scoreProbeResponse = async ({
 
   let reasoningModel = `Selected ${selectedOption || 'none'} with ${confidence}% confidence: "${thinking || 'No reasoning provided'}"`;
 
-  if (!shouldUseLLM()) {
+  if (!shouldUseLLM(customConfig)) {
     if (score === 'correct' && (!thinking || thinking.length < 5)) {
       score = 'partially correct';
       reasoningModel = 'Correct option picked but minimal reasoning provided.';
@@ -396,7 +402,7 @@ Learner Selected Option: "${selectedOption}"
 Confidence: ${confidence}%
 Learner Thinking: "${thinking}"`;
 
-    const response = await callLLM(systemPrompt, userPrompt, 500, 35000);
+    const response = await callLLM(systemPrompt, userPrompt, 500, 35000, customConfig);
     if (response) {
       const match = response.match(/\{[\s\S]*\}/);
       if (match) {
@@ -425,7 +431,7 @@ Learner Thinking: "${thinking}"`;
 /**
  * Builds the Lesson Map: minimal dependency tree
  */
-export const buildLessonMap = async (goal, probeResults = []) => {
+export const buildLessonMap = async (goal, probeResults = [], customConfig = null) => {
   // Determine understood vs to teach
   const understoodNodes = [];
   const toTeachNodes = [];
@@ -474,7 +480,7 @@ export const buildLessonMap = async (goal, probeResults = []) => {
     { id: 'node-goal', name: goal, status: 'goal', dependsOn: toTeachNodes.length > 0 ? `node-t-${toTeachNodes.length - 1}` : null },
   ];
 
-  if (!shouldUseLLM()) {
+  if (!shouldUseLLM(customConfig)) {
     return { asciiTree, nodes: fallbackNodes, explanation };
   }
 
@@ -501,7 +507,7 @@ Output ONLY valid JSON:
 }`;
 
     const userPrompt = `Goal: "${goal}"\nProbe Evaluation Results:\n${JSON.stringify(probeResults, null, 2)}`;
-    const response = await callLLM(systemPrompt, userPrompt, 1000, 45000);
+    const response = await callLLM(systemPrompt, userPrompt, 1000, 45000, customConfig);
     if (response) {
       const match = response.match(/\{[\s\S]*\}/);
       if (match) {
@@ -536,7 +542,7 @@ Output ONLY valid JSON:
 /**
  * Generates a PREDICT question for a specific node in the lesson map
  */
-export const generatePredictQuestion = async (nodeName, goal, previousNodeName = null) => {
+export const generatePredictQuestion = async (nodeName, goal, previousNodeName = null, customConfig = null) => {
   const fallback = {
     nodeName,
     question: `Before we formalize ${nodeName}: Suppose a function executing ${goal} encounters this step. What must hold true about the data state immediately before proceeding?`,
@@ -550,7 +556,7 @@ export const generatePredictQuestion = async (nodeName, goal, previousNodeName =
     conceptClaim: `${nodeName} enforces valid preconditions before execution transitions.`,
   };
 
-  if (!shouldUseLLM()) {
+  if (!shouldUseLLM(customConfig)) {
     return fallback;
   }
 
@@ -575,7 +581,7 @@ Output ONLY valid JSON:
 }`;
 
     const userPrompt = `Goal: "${goal}"\nCurrent node to teach: "${nodeName}"\nPrevious node: "${previousNodeName || 'prerequisites'}"`;
-    const response = await callLLM(systemPrompt, userPrompt, 800, 40000);
+    const response = await callLLM(systemPrompt, userPrompt, 800, 40000, customConfig);
     if (response) {
       const match = response.match(/\{[\s\S]*\}/);
       if (match) {
@@ -610,6 +616,7 @@ export const evaluatePredictResponse = async ({
   thinking,
   attemptNumber = 1,
   conceptClaim = '',
+  customConfig = null,
 }) => {
   const isIdk = selectedOption?.trim().toUpperCase().startsWith('D') || selectedOption?.toLowerCase().includes("don't know");
   const isOptionLetterMatch = selectedOption?.trim().toUpperCase().startsWith(correctOption?.trim().toUpperCase());
@@ -657,7 +664,7 @@ export const evaluatePredictResponse = async ({
     };
   };
 
-  if (!shouldUseLLM()) {
+  if (!shouldUseLLM(customConfig)) {
     return computeDeterministicPredict();
   }
 
@@ -707,7 +714,7 @@ Confidence: ${confNumber}%
 Learner Thinking: "${thinking}"
 Attempt: ${attemptNumber}`;
 
-    const response = await callLLM(systemPrompt, userPrompt, 1000, 45000);
+    const response = await callLLM(systemPrompt, userPrompt, 1000, 45000, customConfig);
     if (response) {
       const match = response.match(/\{[\s\S]*\}/);
       if (match) {
@@ -729,7 +736,7 @@ Attempt: ${attemptNumber}`;
  * - Requires knowledge to come to mind WITHOUT being named
  * - Weighted toward [!] shaky nodes and high-confidence-wrong moments
  */
-export const generatePracticeProblems = async (goal, taughtNodes = [], shakyNodes = []) => {
+export const generatePracticeProblems = async (goal, taughtNodes = [], shakyNodes = [], customConfig = null) => {
   const fallback = [
     {
       problemIndex: 1,
@@ -754,7 +761,7 @@ export const generatePracticeProblems = async (goal, taughtNodes = [], shakyNode
     },
   ];
 
-  if (!shouldUseLLM()) {
+  if (!shouldUseLLM(customConfig)) {
     return fallback;
   }
 
@@ -777,7 +784,7 @@ Output ONLY valid JSON:
 ]`;
 
     const userPrompt = `Goal: "${goal}"\nGenerate practice problems.`;
-    const response = await callLLM(systemPrompt, userPrompt, 1200, 45000);
+    const response = await callLLM(systemPrompt, userPrompt, 1200, 45000, customConfig);
     if (response) {
       const match = response.match(/\[\s*\{[\s\S]*\}\s*\]/);
       if (match) {
@@ -811,11 +818,12 @@ export const gradePracticeResponse = async ({
   problemIndex,
   totalProblems,
   cumulativeResults = [],
+  customConfig = null,
 }) => {
   let isSound = (learnerResponse || '').length > 20;
   let feedback = `Your reasoning addresses the core scenario by analyzing state behavior directly.`;
 
-  if (shouldUseLLM()) {
+  if (shouldUseLLM(customConfig)) {
     try {
       const systemPrompt = `You are Clario, grading a practice problem.
 Grade the REASONING, not keywords.
@@ -831,7 +839,7 @@ Output ONLY valid JSON:
 Target Concept: "${targetConcept}"
 Learner Reasoning: "${learnerResponse}"`;
 
-    const response = await callLLM(systemPrompt, userPrompt, 500, 35000);
+    const response = await callLLM(systemPrompt, userPrompt, 500, 35000, customConfig);
     if (response) {
       const match = response.match(/\{[\s\S]*\}/);
       if (match) {
