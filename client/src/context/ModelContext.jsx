@@ -167,7 +167,7 @@ export const ModelProvider = ({ children }) => {
 
   const activeModelLabel = isCustomActive
     ? `${modelConfig.model} (${modelConfig.provider})`
-    : `Default (${systemDefaultModel.split('-')[0]})`;
+    : `${systemDefaultModel} (Default)`;
 
   return (
     <ModelContext.Provider

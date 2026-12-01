@@ -14,7 +14,7 @@ const SUGGESTIONS = [
 export const QuestionForm = ({ onSubmit, isLoading, status }) => {
   const [question, setQuestion] = useState('');
   const [focused, setFocused] = useState(false);
-  const { modelConfig, isCustomActive, setIsModalOpen } = useModel();
+  const { modelConfig, isCustomActive, systemDefaultModel, setIsModalOpen } = useModel();
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -53,7 +53,9 @@ export const QuestionForm = ({ onSubmit, isLoading, status }) => {
             title="Configure or switch LLM model engine"
           >
             <Cpu className="w-3 h-3 text-blue-400" />
-            <span>{isCustomActive ? `${modelConfig.provider}:${modelConfig.model}` : 'model: default'}</span>
+            <span className="max-w-[180px] truncate">
+              {isCustomActive ? `${modelConfig.provider}:${modelConfig.model}` : `default: ${systemDefaultModel}`}
+            </span>
           </button>
           <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700/60 hidden sm:inline-block">
             visual traces, memory hierarchy, complexity

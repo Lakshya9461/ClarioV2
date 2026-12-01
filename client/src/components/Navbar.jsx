@@ -22,7 +22,7 @@ import {
 
 export const Navbar = () => {
   const { user, logout, isTeacher, isAdmin } = useAuth();
-  const { modelConfig, isCustomActive, activeModelLabel, setIsModalOpen } = useModel();
+  const { modelConfig, isCustomActive, activeModelLabel, systemDefaultModel, setIsModalOpen } = useModel();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -155,7 +155,9 @@ export const Navbar = () => {
               }`}
             >
               <Cpu className={`w-3.5 h-3.5 ${isCustomActive ? 'text-blue-400' : 'text-slate-500'}`} />
-              <span className="max-w-[110px] truncate">{isCustomActive ? modelConfig.model : 'System Model'}</span>
+              <span className="max-w-[160px] truncate">
+                {isCustomActive ? `${modelConfig.provider}: ${modelConfig.model}` : systemDefaultModel}
+              </span>
               {isCustomActive && (
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-sm" />
               )}
@@ -279,7 +281,7 @@ export const Navbar = () => {
           >
             <span className="flex items-center gap-2">
               <Cpu className={`w-4 h-4 ${isCustomActive ? 'text-blue-400' : 'text-slate-400'}`} />
-              <span>Model: {isCustomActive ? `${modelConfig.provider} (${modelConfig.model})` : 'System Default'}</span>
+              <span>Model: {isCustomActive ? `${modelConfig.provider} (${modelConfig.model})` : `${systemDefaultModel} (Default)`}</span>
             </span>
             <span className="text-[11px] text-blue-400 font-sans">Configure</span>
           </button>
