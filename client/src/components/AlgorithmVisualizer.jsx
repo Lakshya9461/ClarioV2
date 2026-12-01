@@ -19,6 +19,7 @@ import {
   Maximize2,
   Minimize2,
   Keyboard,
+  Presentation,
 } from 'lucide-react';
 
 export const AlgorithmVisualizer = ({ trace, customPrompt = '' }) => {
@@ -111,16 +112,62 @@ export const AlgorithmVisualizer = ({ trace, customPrompt = '' }) => {
     setCurrentStepIndex(steps.length - 1);
   }, [steps.length]);
 
+  const togglePresentation = useCallback(() => {
+    setIsFullscreen((prev) => {
+      const next = !prev;
+      if (next) {
+        if (currentStepIndex >= steps.length - 1) {
+          setCurrentStepIndex(0);
+        }
+        setIsPlaying(true);
+        try {
+          if (containerRef.current?.requestFullscreen && !document.fullscreenElement) {
+            containerRef.current.requestFullscreen().catch(() => {});
+          }
+        } catch (_) {}
+      } else {
+        setIsPlaying(false);
+        try {
+          if (document.fullscreenElement) {
+            document.exitFullscreen().catch(() => {});
+          }
+        } catch (_) {}
+      }
+      return next;
+    });
+  }, [currentStepIndex, steps.length]);
+
+  // Sync with browser native fullscreen exit (e.g. Esc key) and lock body scroll
+  useEffect(() => {
+    const handleFsChange = () => {
+      if (!document.fullscreenElement && isFullscreen) {
+        setIsFullscreen(false);
+        setIsPlaying(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+  }, [isFullscreen]);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isFullscreen]);
+
   // Global & scoped keyboard controls for playback & stepping
   useEffect(() => {
     const handleKeyDown = (e) => {
       // Do not intercept if user is typing in form controls
       if (e.target?.matches?.('input, textarea, select')) return;
 
-      if (e.key === 'ArrowRight' || e.key === 'l') {
+      if (e.key === 'ArrowRight' || e.key === 'l' || (isFullscreen && e.key === 'PageDown')) {
         e.preventDefault();
         handleNext();
-      } else if (e.key === 'ArrowLeft' || e.key === 'h') {
+      } else if (e.key === 'ArrowLeft' || e.key === 'h' || (isFullscreen && e.key === 'PageUp')) {
         e.preventDefault();
         handlePrev();
       } else if (e.key === ' ' || e.key === 'k') {
@@ -134,15 +181,16 @@ export const AlgorithmVisualizer = ({ trace, customPrompt = '' }) => {
         handleJumpToEnd();
       } else if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
-        setIsFullscreen((prev) => !prev);
+        togglePresentation();
       } else if (e.key === 'Escape' && isFullscreen) {
         setIsFullscreen(false);
+        setIsPlaying(false);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleNext, handlePrev, togglePlay, handleReset, handleJumpToEnd, isFullscreen]);
+  }, [handleNext, handlePrev, togglePlay, handleReset, handleJumpToEnd, togglePresentation, isFullscreen]);
 
   // Playback timer loop
   useEffect(() => {
@@ -207,32 +255,49 @@ export const AlgorithmVisualizer = ({ trace, customPrompt = '' }) => {
       ref={containerRef}
       role="region"
       aria-label={title || 'Algorithm Execution Visualizer'}
-      className={`rounded-2xl border border-slate-800 bg-[#070b12] text-slate-200 overflow-hidden shadow-2xl focus:outline-none ${
-        isFullscreen ? 'fixed inset-4 z-50 flex flex-col' : 'w-full'
+      className={`bg-[#070b12] text-slate-200 overflow-hidden shadow-2xl focus:outline-none ${
+        isFullscreen
+          ? 'fixed inset-0 z-50 flex flex-col rounded-none border-0'
+          : 'w-full rounded-2xl border border-slate-800'
       }`}
     >
+      {/* ── Presentation Progress Bar (Fullscreen Slideshow) ── */}
+      {isFullscreen && (
+        <div className="w-full h-1 bg-slate-900 shrink-0" aria-hidden="true">
+          <div
+            className="h-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-300"
+            style={{ width: `${((currentStepIndex + 1) / steps.length) * 100}%` }}
+          />
+        </div>
+      )}
+
       {/* ── Top Header Bar ── */}
-      <div className="p-4 sm:p-5 border-b border-slate-800/80 bg-[#0a0f1a] flex flex-wrap items-center justify-between gap-3">
+      <div className="p-4 sm:p-5 border-b border-slate-800/80 bg-[#0a0f1a] flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center space-x-3">
           <div className="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 shadow-md shrink-0">
-            <Activity className="w-5 h-5" />
+            {isFullscreen ? <Presentation className="w-5 h-5" /> : <Activity className="w-5 h-5" />}
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-display text-base sm:text-lg font-bold text-white tracking-tight">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className={`font-display font-bold text-white tracking-tight ${isFullscreen ? 'text-lg sm:text-xl' : 'text-base sm:text-lg'}`}>
                 {title || 'Algorithm Execution Visualizer'}
               </h3>
               <span className="px-2 py-0.5 text-[10px] font-mono rounded-md bg-blue-500/15 text-blue-300 border border-blue-500/25 lowercase">
                 {category || 'algorithm'}
               </span>
+              {isFullscreen && (
+                <span className="px-2 py-0.5 text-[10px] font-mono rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                  {isPlaying ? 'slideshow: playing' : 'slideshow: paused'}
+                </span>
+              )}
             </div>
-            <p className="text-xs font-mono text-slate-400 mt-0.5">
-              step {currentStepIndex + 1} of {steps.length} — {activeStep.state?.actionMessage || activeStep.description}
+            <p className={`font-mono text-slate-400 mt-0.5 ${isFullscreen ? 'text-xs sm:text-sm' : 'text-xs'}`}>
+              {isFullscreen ? `Slide ${currentStepIndex + 1} of ${steps.length}` : `step ${currentStepIndex + 1} of ${steps.length}`} — {activeStep.state?.actionMessage || activeStep.description}
             </p>
           </div>
         </div>
 
-        {/* Complexity Pills & Fullscreen */}
+        {/* Complexity Pills & Fullscreen Presentation Toggle */}
         <div className="flex items-center gap-2 text-xs font-mono flex-wrap">
           {complexity?.timeAvg && (
             <div className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 flex items-center gap-1.5">
@@ -248,12 +313,26 @@ export const AlgorithmVisualizer = ({ trace, customPrompt = '' }) => {
           )}
           <button
             type="button"
-            onClick={() => setIsFullscreen((prev) => !prev)}
-            aria-label={isFullscreen ? 'Exit Fullscreen (Esc or F)' : 'Enter Fullscreen (F)'}
-            title={isFullscreen ? 'Exit Fullscreen (Esc)' : 'Enter Fullscreen (F)'}
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+            onClick={togglePresentation}
+            aria-label={isFullscreen ? 'Exit Presentation Slideshow (Esc or F)' : 'Start Presentation Slideshow (F)'}
+            title={isFullscreen ? 'Exit Presentation (Esc or F)' : 'Presentation Slideshow (F)'}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
+              isFullscreen
+                ? 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/30'
+                : 'bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white'
+            }`}
           >
-            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            {isFullscreen ? (
+              <>
+                <Minimize2 className="w-4 h-4" />
+                <span className="hidden sm:inline text-[11px]">Exit Slideshow</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="w-4 h-4" />
+                <span className="hidden sm:inline text-[11px]">Present</span>
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -329,20 +408,44 @@ export const AlgorithmVisualizer = ({ trace, customPrompt = '' }) => {
       )}
 
       {/* ── Main Interactive Split Screen ── */}
-      <div className={`grid grid-cols-1 lg:grid-cols-12 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-800 ${isFullscreen ? 'flex-1 overflow-hidden' : ''}`}>
+      <div className={`grid grid-cols-1 lg:grid-cols-12 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-800 ${isFullscreen ? 'flex-1 overflow-y-auto' : ''}`}>
         {/* ── Left / Center: Visual Data Structure Canvas (Col 7) ── */}
-        <div className="lg:col-span-7 p-5 sm:p-6 flex flex-col justify-between bg-[#060910] min-h-[380px] sm:min-h-[420px]">
+        <div className={`lg:col-span-7 p-5 sm:p-6 flex flex-col justify-between bg-[#060910] relative ${isFullscreen ? 'min-h-[440px] sm:p-8' : 'min-h-[380px] sm:min-h-[420px]'}`}>
+          {/* Floating Presentation Slide Navigation Arrows */}
+          {isFullscreen && (
+            <>
+              <button
+                type="button"
+                onClick={handlePrev}
+                disabled={currentStepIndex === 0}
+                aria-label="Previous Slide (Left Arrow)"
+                className="hidden sm:flex items-center justify-center absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-slate-900/80 hover:bg-blue-600 text-slate-200 hover:text-white border border-slate-700/80 shadow-lg disabled:opacity-25 disabled:pointer-events-none transition-all focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                disabled={currentStepIndex === steps.length - 1}
+                aria-label="Next Slide (Right Arrow)"
+                className="hidden sm:flex items-center justify-center absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-slate-900/80 hover:bg-blue-600 text-slate-200 hover:text-white border border-slate-700/80 shadow-lg disabled:opacity-25 disabled:pointer-events-none transition-all focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </>
+          )}
+
           {/* Action Callout Banner */}
           <div
             role="status"
             aria-live="polite"
             className="flex items-center justify-between pb-4 border-b border-slate-800/60 mb-4"
           >
-            <div className="flex items-center space-x-2">
-              <span className="px-2.5 py-1 rounded-md text-[11px] font-mono font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
+            <div className="flex items-center space-x-2.5">
+              <span className="px-2.5 py-1 rounded-md text-[11px] font-mono font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30 shrink-0">
                 {activeStep.state?.action || 'RUNNING'}
               </span>
-              <p className="text-xs sm:text-sm font-sans font-medium text-slate-200">
+              <p className={`font-sans font-medium text-slate-200 ${isFullscreen ? 'text-sm sm:text-base' : 'text-xs sm:text-sm'}`}>
                 {activeStep.description}
               </p>
             </div>
