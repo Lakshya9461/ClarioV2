@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { harnessApi } from '../services/api';
 import { useModel } from '../context/ModelContext';
 import { AlgorithmVisualizer } from '../components/AlgorithmVisualizer';
+import { PageHeader } from '../components/PageHeader';
 import {
   Terminal,
   Cpu,
@@ -294,48 +295,32 @@ export const LearningHarness = () => {
   const currentPracticeProblem = session?.phase === 'PRACTICE' ? session.practice?.problems?.[session.practice?.currentProblemIndex] : null;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 pb-20 font-mono text-slate-200">
-      {/* ── Header ── */}
-      <div className="p-4 rounded-xl bg-[#0b101b] border border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-blue-600/20 text-blue-400 border border-blue-500/30 flex items-center justify-center">
-            <Terminal className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg font-bold text-white tracking-wide">Clario — Agent Harness for Learning</h1>
-              <span className="text-[10px] px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 font-medium">
-                cognitive tutor
-              </span>
-            </div>
-            <p className="text-xs text-slate-400">
-              Build usable understanding. Teach step-by-step from prerequisites.
-            </p>
-          </div>
-        </div>
-
-        {/* Phase Pill */}
-        <div className="flex items-center gap-2">
-          {session ? (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#141d2e] border border-slate-700 text-xs">
-              <span className="text-slate-400">phase:</span>
-              <span className="text-emerald-400 font-bold">{session.phase.toLowerCase()}</span>
-            </div>
-          ) : (
-            <div className="text-xs text-slate-500 font-mono">Status: Ready</div>
-          )}
-          {session && (
-            <button
-              onClick={handleResetSession}
-              title="Reset session and start over"
-              className="flex items-center gap-1.5 px-2.5 py-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 border border-slate-700/60 text-xs transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset</span>
-            </button>
-          )}
-        </div>
-      </div>
+    <div className="page-layout max-w-5xl mx-auto space-y-6 font-mono text-slate-200">
+      <PageHeader
+        icon={Terminal}
+        eyebrow="Guided learning · Agent harness"
+        title="Learning harness"
+        description="Build usable understanding through questions, teaching, and practice."
+        actions={
+          <>
+            <span className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900/70 px-3 text-xs">
+              <span className="text-slate-400">Phase</span>
+              <span className="font-bold text-emerald-300">{session ? session.phase.toLowerCase() : 'ready'}</span>
+            </span>
+            {session && (
+              <button
+                type="button"
+                onClick={handleResetSession}
+                title="Reset session and start over"
+                className="btn-secondary min-h-11 text-xs"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Reset</span>
+              </button>
+            )}
+          </>
+        }
+      />
 
       {error && (
         <div className="p-4 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">

@@ -30,13 +30,18 @@ function AppLayout() {
   const { isModalOpen, setIsModalOpen } = useModel();
 
   return (
-    <div className={`min-h-screen bg-[#080c14] flex flex-col font-sans text-slate-200 ${isShorts ? '' : 'engineering-grid'}`}>
+    <div className={`min-h-screen bg-surface-base flex flex-col font-sans text-slate-200 ${isShorts ? '' : 'engineering-grid'}`}>
+      {!isShorts && <a className="skip-link" href="#main-content">Skip to main content</a>}
       {!isShorts && <Navbar />}
 
       {/* Model Configuration Modal */}
       <ModelConfigModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
 
-      <main className={isShorts ? 'flex-1 w-full h-[100dvh] overflow-hidden' : 'flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8'}>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className={isShorts ? 'flex-1 w-full h-[100dvh] overflow-hidden' : 'flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8'}
+      >
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
             <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />

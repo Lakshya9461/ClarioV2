@@ -229,7 +229,7 @@ export const QuestionDetail = () => {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-20 animate-fade-in">
+    <div className="page-layout max-w-4xl mx-auto space-y-6 animate-fade-in">
       {/* Top Navigation & Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0a0f1a] p-3 rounded-xl border border-slate-800">
         <Link
@@ -420,7 +420,7 @@ export const QuestionDetail = () => {
             )}
           </div>
 
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white capitalize leading-tight">
+          <h1 className="page-title font-display text-2xl sm:text-3xl font-extrabold text-white capitalize leading-tight">
             {question.rawQuestion}
           </h1>
 

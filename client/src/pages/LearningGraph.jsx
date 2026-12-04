@@ -11,6 +11,7 @@ import {
   Save,
 } from 'lucide-react';
 import { learningGraphApi, questionApi } from '../services/api';
+import { PageHeader } from '../components/PageHeader';
 
 const slugify = (value) =>
   value
@@ -256,19 +257,18 @@ export const LearningGraph = () => {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-20 animate-fade-in">
-      <div className="border-b border-slate-800 pb-4">
-        <h1 className="flex items-center gap-3 font-display text-2xl font-extrabold text-white sm:text-3xl">
-          <span className="rounded-xl border border-blue-500/20 bg-blue-500/10 p-2 text-blue-400">
-            <GitBranch className="h-6 w-6" />
-          </span>
-          Learning Map
-        </h1>
-        <p className="mt-2 max-w-3xl text-sm text-slate-400">
+    <div className="page-layout mx-auto max-w-6xl space-y-6 animate-fade-in">
+      <PageHeader
+        icon={GitBranch}
+        eyebrow="Personalized learning"
+        title="Learning map"
+        description={
+          <>
           Build a personal concept graph, record evidence about your understanding, and create
           prerequisite-first study paths. Clario does not infer mastery from practice.
-        </p>
-      </div>
+          </>
+        }
+      />
 
       {error && (
         <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">

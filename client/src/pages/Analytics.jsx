@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { analyticsApi, feedbackApi } from '../services/api';
 import { TagBadge } from '../components/TagBadge';
+import { PageHeader } from '../components/PageHeader';
 import { Bar, Doughnut } from 'react-chartjs-2';
 import {
   BarChart2,
@@ -102,30 +103,19 @@ export const Analytics = () => {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8 pb-20 animate-fade-in">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
-              <BarChart2 className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
-                Faculty Curriculum Intelligence
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-400 mt-0.5 font-sans">
-                Real-time student comprehension metrics, topic frequencies, and viva rating distributions.
-              </p>
-            </div>
+    <div className="page-layout max-w-6xl mx-auto space-y-8 animate-fade-in">
+      <PageHeader
+        icon={BarChart2}
+        eyebrow="Faculty workspace"
+        title="Learning analytics"
+        description="Explore student activity, topic demand, and learner feedback."
+        actions={
+          <div className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900/70 px-3 text-xs font-mono text-slate-300">
+            <Calendar className="h-4 w-4 text-blue-300" aria-hidden="true" />
+            <span>Department aggregate</span>
           </div>
-        </div>
-
-        <div className="flex items-center gap-2 text-xs font-mono px-3 py-1.5 rounded-lg bg-[#0a0f1a] border border-slate-800 text-slate-400 self-start sm:self-auto">
-          <Calendar className="w-3.5 h-3.5 text-blue-400" />
-          <span>Department Aggregate</span>
-        </div>
-      </div>
+        }
+      />
 
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

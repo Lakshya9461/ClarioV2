@@ -5,12 +5,12 @@ export default {
     extend: {
       colors: {
         surface: {
-          base: '#080c14',
-          card: '#0e1422',
-          elevated: '#141d2e',
-          hover: '#1b263b',
-          border: 'rgba(148, 163, 184, 0.1)',
-          'border-strong': 'rgba(148, 163, 184, 0.2)',
+          base: '#070b12',
+          card: '#0c121d',
+          elevated: '#111a28',
+          hover: '#172336',
+          border: 'rgba(148, 163, 184, 0.14)',
+          'border-strong': 'rgba(148, 163, 184, 0.24)',
         },
         brand: {
           50:  '#f0f7ff',

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { questionApi } from '../services/api';
 import { HistoryTable } from '../components/HistoryTable';
 import { History as HistoryIcon, Sparkles } from 'lucide-react';
+import { PageHeader } from '../components/PageHeader';
 import { Link } from 'react-router-dom';
 
 export const History = () => {
@@ -71,29 +72,19 @@ export const History = () => {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 pb-20 animate-fade-in">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
-        <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400">
-              <HistoryIcon className="w-6 h-6" />
-            </div>
-            Learning History
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1 font-sans">
-            Review all previously generated concepts, slide decks, and empirical benchmark charts.
-          </p>
-        </div>
-
-        <Link
-          to="/"
-          className="btn-primary text-xs self-start sm:self-auto"
-        >
-          <Sparkles className="w-4 h-4 text-white" />
-          <span>New Inquiry</span>
-        </Link>
-      </div>
+    <div className="page-layout max-w-5xl mx-auto space-y-6 animate-fade-in">
+      <PageHeader
+        icon={HistoryIcon}
+        eyebrow="Your workspace"
+        title="Learning history"
+        description="Review and revisit your saved concept sessions."
+        actions={
+          <Link to="/" className="btn-primary min-h-11 text-xs">
+            <Sparkles className="w-4 h-4" aria-hidden="true" />
+            <span>New inquiry</span>
+          </Link>
+        }
+      />
 
       {/* History Table */}
       <HistoryTable

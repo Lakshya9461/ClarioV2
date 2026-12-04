@@ -129,6 +129,7 @@ export const Register = () => {
                 <button
                   type="button"
                   onClick={() => setRole('student')}
+                  aria-pressed={role === 'student'}
                   className={`p-2.5 rounded-lg border text-left transition-all ${
                     role === 'student'
                       ? 'bg-blue-600/15 border-blue-500/40 text-blue-300 font-semibold'
@@ -144,6 +145,7 @@ export const Register = () => {
                 <button
                   type="button"
                   onClick={() => setRole('teacher')}
+                  aria-pressed={role === 'teacher'}
                   className={`p-2.5 rounded-lg border text-left transition-all ${
                     role === 'teacher'
                       ? 'bg-amber-500/15 border-amber-500/40 text-amber-300 font-semibold'

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { studyListApi } from '../services/api';
 import { TagBadge } from '../components/TagBadge';
+import { PageHeader } from '../components/PageHeader';
 import {
   BookMarked,
   Plus,
@@ -102,29 +103,19 @@ export const StudyLists = () => {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6 pb-20 animate-fade-in">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
-        <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400">
-              <BookMarked className="w-6 h-6" />
-            </div>
-            Revision Study Lists
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1 font-sans">
-            Curate questions into custom study modules for exam revision and viva preparation.
-          </p>
-        </div>
-
-        <button
-          onClick={() => setIsCreating(true)}
-          className="btn-primary text-xs self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4 text-white" />
-          <span>New Study List</span>
-        </button>
-      </div>
+    <div className="page-layout max-w-6xl mx-auto space-y-6 animate-fade-in">
+      <PageHeader
+        icon={BookMarked}
+        eyebrow="Organize knowledge"
+        title="Study lists"
+        description="Collect questions into focused revision sets."
+        actions={
+          <button type="button" onClick={() => setIsCreating(true)} className="btn-primary min-h-11 text-xs">
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>New study list</span>
+          </button>
+        }
+      />
 
       {/* Create Modal Drawer */}
       {isCreating && (

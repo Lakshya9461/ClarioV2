@@ -67,6 +67,11 @@ export const Navbar = () => {
       : []),
   ];
 
+  const isNavActive = (path) =>
+    location.pathname === path ||
+    (path !== '/' && location.pathname.startsWith(`${path}/`)) ||
+    (path === '/history' && location.pathname.startsWith('/questions/'));
+
   const getRoleBadge = (role) => {
     const configs = {
       teacher: { label: 'Faculty', icon: GraduationCap, cls: 'bg-amber-500/10 text-amber-300 border-amber-500/20' },
@@ -116,18 +121,18 @@ export const Navbar = () => {
           {/* ── Desktop Nav Links ── */}
           {user && (
             <nav
-              aria-label="Main Navigation"
-              className="hidden md:flex items-center gap-1.5 p-1 rounded-xl bg-[#0e1422] border border-slate-800/80"
+              aria-label="Primary navigation"
+              className="hidden xl:flex items-center gap-0.5 p-1 rounded-xl bg-[#0c121d]/90 border border-slate-800/90"
             >
               {navLinks.map((item) => {
                 const Icon = item.icon;
-                const isActive = location.pathname === item.path;
+                const isActive = isNavActive(item.path);
                 return (
                   <Link
                     key={item.name}
                     to={item.path}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`relative flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
+                    className={`relative flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
                       isActive
                         ? 'bg-[#182238] text-white shadow-sm border border-slate-700/60'
                         : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
@@ -142,7 +147,7 @@ export const Navbar = () => {
           )}
 
           {/* ── Right: User Profile & Actions ── */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden md:flex items-center gap-2.5">
             {/* Model Selector / Config Trigger */}
             <button
               type="button"
@@ -199,13 +204,14 @@ export const Navbar = () => {
           </div>
 
           {/* ── Mobile Hamburger ── */}
-          <div className="flex items-center md:hidden">
+          <div className="flex items-center xl:hidden">
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-navigation"
-              className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-white/[0.06] transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+              className="min-h-11 min-w-11 p-2 text-slate-300 hover:text-white rounded-lg hover:bg-white/[0.06] transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -215,12 +221,7 @@ export const Navbar = () => {
 
       {/* ── Mobile Drawer ── */}
       {mobileMenuOpen && (
-        <div
-          id="mobile-navigation"
-          role="region"
-          aria-label="Mobile Navigation Drawer"
-          className="md:hidden border-b border-slate-800 bg-[#0c121d] px-4 pt-3 pb-5 space-y-3 animate-fade-in"
-        >
+        <div className="xl:hidden border-b border-slate-800 bg-[#0b111b] px-4 pt-3 pb-5 space-y-3 animate-fade-in">
           {user && (
             <div className="flex items-center justify-between p-3 rounded-xl bg-[#141d2e] border border-slate-800 mb-3">
               <div>
@@ -231,17 +232,18 @@ export const Navbar = () => {
             </div>
           )}
 
-          <div className="space-y-1">
+          <nav id="mobile-navigation" aria-label="Primary navigation" className="space-y-1">
             {user ? (
               navLinks.map((item) => {
                 const Icon = item.icon;
-                const isActive = location.pathname === item.path;
+                const isActive = isNavActive(item.path);
                 return (
                   <Link
                     key={item.name}
                     to={item.path}
+                    onClick={() => setMobileMenuOpen(false)}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
+                    className={`flex min-h-11 items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none ${
                       isActive
                         ? 'bg-blue-600/15 text-blue-300 border border-blue-500/25'
                         : 'text-slate-300 hover:bg-white/[0.04]'
@@ -256,19 +258,21 @@ export const Navbar = () => {
               <>
                 <Link
                   to="/login"
+                  onClick={() => setMobileMenuOpen(false)}
                   className="block px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.04] rounded-lg"
                 >
                   Sign In
                 </Link>
                 <Link
                   to="/register"
+                  onClick={() => setMobileMenuOpen(false)}
                   className="block px-3 py-2.5 text-sm font-semibold text-blue-400 hover:bg-blue-500/10 rounded-lg"
                 >
                   Create Account
                 </Link>
               </>
             )}
-          </div>
+          </nav>
 
           {/* Mobile Model Config Button */}
           <button
